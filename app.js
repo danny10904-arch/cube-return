@@ -292,10 +292,22 @@ function finishSolution(algorithm) {
 function initialiseMainThreadSolver() {
   if (mainSolverQueued || solverReady) return;
   if (!Cube?.initSolver) { setStatus("求解器無法載入", "error"); render(); return; }
-  mainSolverQueued = true; setStatus("正在準備相容求解器"); render();
+  solverMode = "main-pending";
+  setStatus("求解器待命");
+  render();
+}
+
+function prepareMainThreadSolver() {
+  if (mainSolverQueued) return;
+  const requestedState = cubeString();
+  mainSolverQueued = true; solving = true; setStatus("正在準備求解器"); render();
   setTimeout(() => {
-    try { Cube.initSolver(); solverMode = "main"; solverReady = true; setStatus("求解器已就緒", "ready"); }
-    catch { solverMode = "none"; solverReady = false; setStatus("求解器無法載入", "error"); }
+    try {
+      Cube.initSolver(); solverMode = "main"; solverReady = true; setStatus("求解器已就緒", "ready");
+      solving = false; mainSolverQueued = false;
+      if (cubeString() === requestedState) { solve(); return; }
+      showToast("方塊狀態已變更，請重新產生公式");
+    } catch { solverMode = "none"; solverReady = false; solving = false; mainSolverQueued = false; setStatus("求解器無法載入", "error"); }
     render();
   }, 0);
 }
@@ -317,8 +329,9 @@ function solve() {
   const check = validateCube();
   if (solving) return;
   if (!check.valid) { showToast(check.message); return; }
-  if (!solverReady) { showToast("求解器正在準備，請稍候再試"); return; }
   if (check.cube.isSolved()) { showToast("這顆方塊已經解好"); return; }
+  if (solverMode === "main-pending") { prepareMainThreadSolver(); return; }
+  if (!solverReady) { showToast("求解器正在準備，請稍候再試"); return; }
   solving = true; setStatus("正在搜尋 20 步內公式"); render();
   if (solverMode === "worker" && worker) { worker.postMessage({ type: "solve", cube: check.cube.toJSON(), maxDepth: 20 }); return; }
   if (solverMode === "main") {

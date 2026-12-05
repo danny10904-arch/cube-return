@@ -154,4 +154,20 @@ assert.equal(elements.get("#solutionCount").textContent, "2 步", "The total ste
 elements.get("#moves").listeners.click({ target: { closest: (selector) => selector === "[data-step]" ? { dataset: { step: "1" } } : null } });
 assert.equal(vm.runInThisContext("solutionIndex"), 1, "Clicking a move should reset the cube and start from that move.");
 
+const oldTimeout = global.setTimeout;
+const oldInitSolver = Cube.initSolver;
+let queuedFallback;
+let initCalls = 0;
+global.setTimeout = (callback) => { queuedFallback = callback; return 1; };
+Cube.initSolver = () => { initCalls += 1; };
+vm.runInThisContext("solverReady = false; solverMode = 'none'; mainSolverQueued = false; solving = false; initialiseMainThreadSolver();");
+assert.equal(initCalls, 0, "The fallback solver should not block colour entry during initial page load.");
+vm.runInThisContext("prepareMainThreadSolver();");
+assert.equal(initCalls, 0, "Fallback preparation should yield so the browser can update the interface.");
+queuedFallback();
+assert.equal(initCalls, 1, "Fallback preparation should start when the user requests a solution.");
+assert.equal(vm.runInThisContext("solverReady"), true, "The fallback solver should become ready after preparation.");
+global.setTimeout = oldTimeout;
+Cube.initSolver = oldInitSolver;
+
 console.log("Verified free 3D cube input: picker, keyboard shortcuts, speed control, step jumping, and animated move playback.");

@@ -21,6 +21,7 @@
 html { background: var(--background); }
 body { min-width: 320px; margin: 0; color: var(--ink); background: radial-gradient(circle at 50% 32%, #173a4a 0, var(--background) 52%); font: 16px/1.65 var(--sans); }
 button { font: inherit; }
+button { touch-action: manipulation; }
 button:not(:disabled) { cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
 [hidden] { display: none !important; }
